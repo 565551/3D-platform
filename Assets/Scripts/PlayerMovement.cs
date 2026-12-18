@@ -5,7 +5,16 @@ using UnityEngine;
 public class PlayerMovement : MonoBehaviour
 {
     Rigidbody rb;
-    int wholeNumber = 3;
+    [SerializeField] float movementSpeed = 5f;
+    [SerializeField] float jumpForce = 5f;
+
+    [SerializeField] Transform groundCheck;
+    [SerializeField] LayerMask ground;
+    private float CameraPitch;
+    public float MaxLookAngle;
+    public float XSensitivity;
+    public float YSensitivity;
+    public GameObject Cam;
 
     // Start is called before the first frame update
     void Start()
@@ -16,29 +25,32 @@ public class PlayerMovement : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (Input.GetKeyDown("space"))
-        {
-            GetComponent<Rigidbody>().velocity = new Vector3(0, 5, 0);
-        }
+        float HorizontalMouseMovement = Input.GetAxisRaw("Mouse X") * XSensitivity;
+        float VerticalMouseMovement = Input.GetAxisRaw("Mouse Y") * YSensitivity;
 
-        if (Input.GetKey("up"))
-        {
-            GetComponent<Rigidbody>().velocity = new Vector3(0, 0, 5);
-        }
+        // Turn the whole player left/right
+        transform.Rotate(0f, HorizontalMouseMovement, 0f, Space.Self);
 
-        if (Input.GetKey("down"))
-        {
-            GetComponent<Rigidbody>().velocity = new Vector3(0, 0, -5);
-        }
+        //Track pitch ourselves and never read it back from the transform
+        CameraPitch -= VerticalMouseMovement;
+        CameraPitch = Mathf.Clamp(CameraPitch, -MaxLookAngle, MaxLookAngle);
 
-        if (Input.GetKey("right"))
-        {
-            GetComponent<Rigidbody>().velocity = new Vector3(5, 0, 0);
-        }
+        // Y and Z are always 0, so the camera can never roll upside down
+        Cam.transform.localEulerAngles = new Vector3(CameraPitch, 0f, 0f);
 
-        if (Input.GetKey("left"))
+        float horizontalInput = Input.GetAxis("Horizontal");
+        float verticalInput = Input.GetAxis("Vertical");
+
+        rb.velocity = new Vector3(horizontalInput * movementSpeed, rb.velocity.y, verticalInput * movementSpeed);
+
+        if (Input.GetButtonDown("Jump") && IsGrounded())
         {
-            GetComponent<Rigidbody>().velocity = new Vector3(-5, 0, 0);
+            rb.velocity = new Vector3(rb.velocity.x, jumpForce, rb.velocity.z);
         }
+    }
+
+    bool IsGrounded()
+    {
+        return Physics.CheckSphere(groundCheck.position, .1f, ground);
     }
 }
